@@ -31,6 +31,27 @@ check the same three finance snapshots. A deliberate one-cent error failed
 both checks. [External evidence](field-evidence.md#external-cross-checks)
 also informed a new boundary case for the partition experiment.
 
+[A real report change](partner-split.md) split 13 expected rows into 22.
+Swapping two partner codes preserved every old group total. The comparison
+found no demonstrated reduction in author or release work yet.
+
+[A negative counter incident](negative-counts.md) on the same report let
+us reuse the 11 field names for a second check. A positive total could
+still hide a bad source entry.
+
+[A four-field addition](field-addition.md) exposed a stale schema. The
+query output revealed all four names. One bounce counted under two products
+showed why nonnegative counts cannot always be added together.
+
+[Two readers](two-readers.md) saw the same product counts for two histories
+with different unique totals. An ordinary Scala function and SQL grouping
+sets each computed both answers from one source traversal in the fixture.
+
+[A correction across two readers](correction-release.md) kept the total
+unchanged while product counts moved. Local Delta, Iceberg, Parquet and
+Arrow checks show what consumers saw. The note also compares the relevant
+[platform guarantees](correction-release.md#platform-checks-for-this-correction).
+
 ## Second review of all eleven questions
 
 [Read the findings and source comparisons](review.md) or
@@ -41,11 +62,9 @@ length.
 
 ## What to investigate next
 
-Check the walkthrough with an engineer and owner on a real workflow.
-Compare existing tools, a small contract extension and a shared declaration.
-Count repeated facts, edits, manual checks and interventions. Include setup
-and maintenance costs. Choose an integration only when that comparison
-identifies work worth removing.
+Pause a repair after verifying the old report. Let a second writer publish
+a newer correction, then resume the repair. Check whether the older writer
+can overwrite the newer result and measure the work needed to recover.
 
 ## Supporting experiments
 
