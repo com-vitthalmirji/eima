@@ -23,6 +23,7 @@ else
   java -cp "$classpath" checkRename
   java -cp "$classpath" checkRoles
   java -cp "$classpath" checkTransform
+  java -cp "$classpath" checkReaders
 fi
 $run_pg || exit 0
 
