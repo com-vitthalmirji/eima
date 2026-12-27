@@ -86,6 +86,10 @@ entries are present even when the deposit total matches.
 [Public API experiment](report-apis.md) compares one checked operation
 from Java, Scala, Rust and Blood and measures both native JVM paths.
 
+[Whole payout stages](stages.md) compare Spark and Comet on the same
+inputs and exercise file workers from Scala. The input format and the
+validation rule changed which operators could run together.
+
 ## Supporting experiments
 
 These narrower checks do not establish the end-to-end experience.
