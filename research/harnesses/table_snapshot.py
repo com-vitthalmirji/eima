@@ -59,5 +59,6 @@ def experiment(root):
     print("Rows by snapshot:", sizes)
 
 
-with TemporaryDirectory() as directory:
-    experiment(Path(directory))
+if __name__ == "__main__":
+    with TemporaryDirectory() as directory:
+        experiment(Path(directory))

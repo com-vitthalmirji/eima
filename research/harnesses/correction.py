@@ -112,5 +112,6 @@ def experiment(root):
     print("Mislabeled groups: stopped without overwrite")
 
 
-with TemporaryDirectory() as directory:
-    experiment(Path(directory))
+if __name__ == "__main__":
+    with TemporaryDirectory() as directory:
+        experiment(Path(directory))
