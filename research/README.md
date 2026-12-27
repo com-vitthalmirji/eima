@@ -90,6 +90,9 @@ from Java, Scala, Rust and Blood and measures both native JVM paths.
 inputs and exercise file workers from Scala. The input format and the
 validation rule changed which operators could run together.
 
+[One payout declaration](payout-declaration.md) drives a standalone Blood
+review and a Rust reference. Both identify changed entries by source line.
+
 ## Supporting experiments
 
 These narrower checks do not establish the end-to-end experience.
