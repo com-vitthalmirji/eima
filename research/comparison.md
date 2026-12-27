@@ -8,6 +8,8 @@ retry limit in one report removed no further edit or recovery action in
 this trial.** Keep the ordinary path as the baseline. Use a typed contract
 where checking the output before data arrives is worth maintaining it.
 
+[ADR 0002](../docs/adr/0002-start-with-one-scala-report.md) applies these findings to the first implementation.
+
 ## What was compared
 
 [Issue 19](https://github.com/com-vitthalmirji/eima/issues/19) set the

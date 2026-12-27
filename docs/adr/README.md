@@ -7,6 +7,7 @@ data integrity, recovery or the cost of changing an integration.
 ## Index
 
 - [0001. Keep business rules and event identity explicit](0001-keep-business-rules-and-event-identity-explicit.md)
+- [0002. Start with one Scala report and a checked publication](0002-start-with-one-scala-report.md)
 
 ## Using research
 
