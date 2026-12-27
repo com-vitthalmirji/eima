@@ -215,3 +215,39 @@ expect "$difference" '0|0|1'
 echo 'Two-way EXCEPT missed a duplicate. EXCEPT ALL found one extra row.'
 
 BEFORE="$corrected" AFTER="$latest" python3 -B research/harnesses/approval.py
+
+# Each process receives the same sealed IDs. The optional argument is a local
+# replay of the ten IDs, never a path or a SQL fragment.
+compare_report() {
+  java -cp "$classpath" compareReports "$path_name" "$1" "${REPORT_IDS:-1,2,3,4,5,6,7,8,9,10}"
+}
+for path_name in native contract report; do
+  sql "CREATE TABLE trial(slot int PRIMARY KEY DEFAULT 1 CHECK (slot=1), events bigint NOT NULL,
+          attempt bigint GENERATED ALWAYS AS IDENTITY);
+       GRANT SELECT ON trial TO finance"
+  compare_report before
+  sql 'ALTER TABLE trial ADD COLUMN bounces bigint NOT NULL'
+  for phase in staged committed; do
+    status=0
+    compare_report "$phase" || status=$?
+    expect "$status" 75
+    if [[ "$phase" == staged ]]; then
+      compare_report denied
+      compare_report spent
+      expect "$(report trial)" ''
+      compare_report retry
+    fi
+    compare_report readback
+    # Sequence values survive rollback. Even a suppressed insert uses a value.
+    attempts=1
+    if [[ "$phase" == staged ]]; then attempts=2; fi
+    expect "$(report trial)" "1|10|$attempts|2"
+    expect "$(sql 'SELECT last_value FROM trial_attempt_seq')" "$attempts"
+    sql 'TRUNCATE trial RESTART IDENTITY'
+  done
+  sql 'INSERT INTO trial(events,bounces) VALUES (10,1)'
+  compare_report wrong
+  expect "$(report trial)" '1|10|1|1'
+  expect "$(sql 'SELECT last_value FROM trial_attempt_seq')" 1
+  sql 'DROP TABLE trial'
+done
