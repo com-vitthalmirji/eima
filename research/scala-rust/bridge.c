@@ -31,6 +31,7 @@ JNIEXPORT jlong JNICALL Java_Ledger_sum(JNIEnv *env, jobject self, jlongArray in
     int64_t result = 0;
     int32_t status = sum_batch((const int64_t *)copy, (size_t)n, &result);
     free(copy);
-    if (status) fail(env, "java/lang/ArithmeticException");
+    if (status == 1) fail(env, "java/lang/ArithmeticException");
+    else if (status) fail(env, "java/lang/IllegalStateException");
     return result;
 }

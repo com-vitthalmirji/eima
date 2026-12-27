@@ -1,0 +1,6 @@
+Package {
+    name: "ledger"
+    src: "."
+    caps: []
+    ffi: Ffi { symbols: ["blood_sum"] }
+}
