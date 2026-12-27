@@ -7,6 +7,10 @@ one example. The test is whether one definition helps an engineer build,
 change, operate and recover a product while keeping business choices and
 platform limits visible.
 
+[A supplier CSV check](column-review.md) shows why swapping two text
+columns can change a billing address for one reader and leave another
+reader unaffected. It shares a Blood comparison with the payout review.
+
 [The original worksheet](product-experience.md) describes the wider goal,
 including startup after setup and operating the product on existing systems.
 
