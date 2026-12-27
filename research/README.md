@@ -1,0 +1,120 @@
+# eima research
+
+**How much work can an engineer remove by describing a data product once?**
+Start with [one declaration](one-declaration.md) and its
+[complete Scala author file](product/DailySales.scala). The sales report is
+one example. The test is whether one definition helps an engineer build,
+change, operate and recover a product while keeping business choices and
+platform limits visible.
+
+[The original worksheet](product-experience.md) describes the wider goal,
+including startup after setup and operating the product on existing systems.
+
+[Two public Wikimedia cases](field-evidence.md) show how engineers handled
+a planned change and an unexpected shift in readership. A worked example
+separates the inputs needed for a correction from the outputs it may change.
+
+[A read-only comparison](correction-preview.md) reproduced the correction
+with Dagster and tested four input states. The existing mapping supplied
+the dates. The owner's release policy determined which results had to wait.
+
+[A consumer readback test](consumer-readback.md) found two different
+payment sets behind the same report total. The live view followed both
+corrections. The saved report needed an explicitly permitted refresh.
+
+[A dashboard test](dashboard.md) found a current total alongside stale
+sale details. Keying the cache by snapshot worked until the fixture changed
+the contents of a previously approved version.
+
+[Shared acceptance examples](acceptance.md) let two independent readers
+check the same three finance snapshots. A deliberate one-cent error failed
+both checks. [External evidence](field-evidence.md#external-cross-checks)
+also informed a new boundary case for the partition experiment.
+
+## Second review of all eleven questions
+
+[Read the findings and source comparisons](review.md) or
+[rerun the checks](review.md#reproduction). Existing libraries provide a
+stronger baseline for author effort. Tests also exposed a stale downstream
+copy, a duplicate missed by set comparison and reporting days of varying
+length.
+
+## What to investigate next
+
+Check the walkthrough with an engineer and owner on a real workflow.
+Compare existing tools, a small contract extension and a shared declaration.
+Count repeated facts, edits, manual checks and interventions. Include setup
+and maintenance costs. Choose an integration only when that comparison
+identifies work worth removing.
+
+## Supporting experiments
+
+These narrower checks do not establish the end-to-end experience.
+
+From the repository root with Bash, Scala CLI and a JDK, run one command.
+
+```sh
+bash research/harnesses/check.sh
+```
+
+This checks the declaration and recovery decisions without a database. Add
+`--postgres` to run the same checks plus [delivery](delivery.md) and
+[consumer readback](consumer-readback.md) in a temporary PostgreSQL 18 cluster.
+Both paths use synthetic records. Neither needs
+an AI service, private notes, a running database or production credentials.
+The harnesses compile separately from sbt and write temporary files under
+`target/research/`. Both PostgreSQL modes create a local socket there.
+If PostgreSQL reports that the socket path is too long, use a shorter
+checkout path. On the tested Mac the full socket path was limited to 103 bytes.
+
+## What the original Scala and delivery experiments established
+
+| Question | Evidence | Limit |
+|---|---|---|
+| [What can Scala derive?](declaration.md) | Compiler diagnostics, malformed inputs and two policies over one entry type | Field labels only. The public API remains open. |
+| [What does a rename cost?](declaration.md#field-rename) | Shared handwritten keys and derived labels drive the same descriptor and reader | Derivation saved one repeated name. Positional mapping silently swapped two IDs. |
+| [Can the model preserve identity through a reorder?](declaration.md#typed-field-roles) | Two model orders, historical records and incorrect roles | Unique roles survive a reorder. The author can still assign them backwards. |
+| [What prevents an ID swap during transformation?](declaration.md#from-input-to-posting) | Three paths with the same input, policies and expected output | Types catch swapped arguments. Raw strings still need independent checks. |
+| [When may a worker acknowledge a delivery?](delivery.md) | Pure decisions and separate worker processes against PostgreSQL | One immutable table, sequential deliveries and a simulated source. |
+
+### Follow-ups when the workflow calls for them
+
+- Extend the [library comparison](review.md#4-transformation) to typed IDs
+  and conflicting historical names before designing a new mapping API.
+- Connect a real source and interrupt delivery after commit but before
+  acknowledgement. Compare rows, offsets, recovery time and manual work.
+- Repeat on another destination and record changed assumptions, supported
+  operations, refusals and work outside the adapter.
+- Give a human and an optional external agent the same acceptance tests.
+  Verify that neither can weaken the contract or bypass verification.
+
+## Sources for every investigation
+
+Apply these steps to new questions and follow-ups. Give each question its own traceable evidence and
+state how the sources affected the answer. Record when and how a source was checked.
+
+- **Start with GitHub using the gh CLI.** Search across relevant repositories.
+  Read issue discussions, linked PRs and the actual implementation and tests.
+  Check versions, merge status and whether a fix covers the case. Link to the
+  relevant lines or discussion. An issue being closed does not prove a fix.
+- **Look for experience outside GitHub.** Search Reddit across relevant
+  subreddits, community forums, engineering blogs, articles and the wider web.
+  Check original reports against primary documentation and look for counterexamples.
+  Use public search terms. Protect local material and credentials.
+- **Test what would change the answer.** Separate reported experience,
+  documented behaviour, local observations and proposals. Record conflicting
+  results, gaps and inaccessible sources. Say which evidence changed the test
+  or conclusion. A collection of links cannot establish demand or correctness.
+
+## How to investigate
+
+1. State the decision, workload, invariant and failure cases before choosing
+   tools. Pick the smallest experiment that can change the recommendation.
+2. Keep data and pure calculations testable without I/O. Put platform setup,
+   failure injection and independent checks in the harness. State exactly
+   which effects are real, simulated or untested.
+3. Record the date, versions, command, observations, costs and limits. Separate
+   measurements from assumptions. Preserve failed or superseded findings when
+   they affect the conclusion. A successful process exit alone proves little.
+4. Keep evidence here. Use the [ADR workflow](../docs/adr/README.md#using-research)
+   when a finding informs an architectural choice. A finding can stand alone.
