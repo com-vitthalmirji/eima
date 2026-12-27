@@ -68,19 +68,14 @@ stronger baseline for author effort. Tests also exposed a stale downstream
 copy, a duplicate missed by set comparison and reporting days of varying
 length.
 
-## What remains before choosing a first implementation?
+## What the three approaches changed
 
-Run one comparison on an existing workflow with its engineer and report
-owner. Use one field change and one failed publication. Compare the native
-workflow, a small extension to its existing contract and a separate shared
-declaration. Use the same input, accepted output and failure order.
-
-Count facts entered twice, edits, setup, checks, interventions, source reads
-and time until the owner can verify the result. Include the work required
-to maintain each path. Reject a path that silently publishes wrong or
-unapproved data. Prefer the smallest option that removes demonstrated work.
-If none does, keep the native workflow. Record remaining unknowns instead
-of extending the platform survey. Production support is a separate decision.
+[Compare the same field addition and interrupted publication](comparison.md).
+Ordinary Scala supplied field names. The contract caught an incompatible
+count type before execution. The shared declaration removed no additional
+mapping or recovery operation in this trial. Public change records put
+bounds on what we can say about time and manual work. Local operator time
+and production savings remain unmeasured.
 
 ## Supporting experiments
 
