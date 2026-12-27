@@ -1,0 +1,31 @@
+namespace eima
+
+test "alignment preserves original positions in lexical key order" {
+    let result = align(Keys { expected: "z,b,a".split(","), observed: "b,c,a".split(",") })?
+    assert result.len() == 4
+    assert result[0] is .Both { expected: 2, observed: 2 }
+    assert result[1] is .Both { expected: 1, observed: 0 }
+    assert result[2] is .Extra(1)
+    assert result[3] is .Missing(0)
+}
+
+test "empty lists align without a synthetic key" {
+    let none = align(Keys { expected: Vec.new(), observed: Vec.new() })?
+    assert none.len() == 0
+}
+
+test "duplicate identity is ambiguous on either side" {
+    for repeat in 0..2 {
+        let single = "a".split(",")
+        let double = "a,a".split(",")
+        let keys = if repeat == 0 { Keys { expected: double, observed: single } }
+                   else { Keys { expected: single, observed: double } }
+        let refused = try {
+            let _ = align(keys)?
+            false
+        } catch {
+            Duplicate { side, key } => key == "a" && (if repeat == 0 { side is .Expected } else { side is .Observed }),
+        }
+        assert refused
+    }
+}

@@ -63,13 +63,13 @@ priv fn batch(text: str, payout: str, label: str) -> Batch fails { Invalid } {
             rows.push(Entry { id: fields[1].clone(), cents: value, line: n })
         } else { fail Invalid { reason: "$label line $n invalid net" } }
     }
-    rows.sort_by(|a: Entry, b: Entry| -> Ordering { std.text.cmp(a.id, b.id) })
-    for i in 1..rows.len() {
-        if rows[i - 1].id == rows[i].id {
-            fail Invalid { reason: "$label duplicate ${rows[i].id}" }
-        }
-    }
     Batch { rows, net }
+}
+
+priv fn ids(input: Batch) -> Vec<str> {
+    let names: Vec<str> = Vec.with_capacity(input.rows.len())
+    for row in input.rows { names.push(row.id.clone()) }
+    names
 }
 
 pub struct Request {
@@ -94,31 +94,36 @@ pub fn review(request: Request) -> Review fails { Invalid } {
     let actual = batch(request.items, payout, "items")?
     let expected = batch(request.approved, payout, "approved")?
     let changes: Vec<str> = Vec.new()
-    let a = 0u64
-    let e = 0u64
-    while a < actual.rows.len() || e < expected.rows.len() {
-        if e == expected.rows.len() || (a < actual.rows.len() && std.text.cmp(actual.rows[a].id, expected.rows[e].id) is .Less) {
-            let row = actual.rows[a]
-            changes.push("EXTRA ${row.id} items:${row.line}=${row.cents}")
-            a += 1
-        } else if a == actual.rows.len() || actual.rows[a].id != expected.rows[e].id {
-            let row = expected.rows[e]
-            changes.push("MISSING ${row.id} approved:${row.line}=${row.cents}")
-            e += 1
-        } else {
-            let got = actual.rows[a]
-            let want = expected.rows[e]
-            if got.cents != want.cents {
-                changes.push("CHANGED ${got.id} approved:${want.line}=${want.cents} items:${got.line}=${got.cents}")
-            }
-            a += 1
-            e += 1
+    let keys = eima.Keys { expected: ids(expected), observed: ids(actual) }
+    let alignment = eima.align(keys) catch {
+        eima.Duplicate { side, key } => {
+            let label = if side is .Expected { "approved" } else { "items" }
+            fail Invalid { reason: "$label duplicate $key" }
+        },
+    }
+    for pair in alignment {
+        match pair {
+            .Extra(i) => {
+                let row = actual.rows[i]
+                changes.push("EXTRA ${row.id} items:${row.line}=${row.cents}")
+            },
+            .Missing(i) => {
+                let row = expected.rows[i]
+                changes.push("MISSING ${row.id} approved:${row.line}=${row.cents}")
+            },
+            .Both { expected: i, observed: j } => {
+                let got = actual.rows[j]
+                let want = expected.rows[i]
+                if got.cents != want.cents {
+                    changes.push("CHANGED ${got.id} approved:${want.line}=${want.cents} items:${got.line}=${got.cents}")
+                }
+            },
         }
     }
     if bank != actual.net { changes.push("GAP deposit=$bank items=${actual.net}") }
     let matched = changes.len() == 0
     let state = if matched { "MATCH" } else { "HOLD" }
-    let title = "$state $payout EUR cents | deposit=$bank items=${actual.net} approved=${expected.net} rows=$a\n"
+    let title = "$state $payout EUR cents | deposit=$bank items=${actual.net} approved=${expected.net} rows=${actual.rows.len()}\n"
     let text = if matched { title.clone() } else { "${title}${std.text.join(changes, "\n")}\n" }
     Review { matched, text }
 }
