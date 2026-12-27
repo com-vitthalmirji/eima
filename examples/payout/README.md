@@ -2,7 +2,7 @@
 
 A local, read-only review for one EUR payout. Try the included synthetic
 files with [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25).
-The standalone program uses only the Blood standard library.
+The program uses the local [eima library](../../blood/eima) and the Blood standard library. Run it from a checkout with the workspace file.
 
 From the repository root:
 

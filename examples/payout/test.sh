@@ -3,9 +3,9 @@ set -eu
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cp -R blood sample *.scala "$work/"
+cp -R sample *.scala "$work/"
 (
-    cd "$work/blood"
+    cd blood
     blood --version
     blood lint payout
     BLOOD_NO_VERDICT_CACHE=1 blood test payout --engine native

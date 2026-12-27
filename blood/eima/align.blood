@@ -1,0 +1,61 @@
+/// Compare two lists of unique keys without reordering either input.
+namespace eima
+
+pub struct Keys {
+    expected: Vec<str>,
+    observed: Vec<str>,
+}
+
+/// Positions are zero-based indices into the original lists.
+@derive(Copy, Eq, Show)
+pub enum Alignment {
+    Both { expected: u64, observed: u64 },
+    Missing(u64),
+    Extra(u64),
+}
+
+@derive(Copy, Eq, Show)
+pub enum Side { Expected, Observed }
+
+pub struct Duplicate {
+    side: Side,
+    key: str,
+}
+
+priv fn order(keys: Vec<str>, side: Side) -> Vec<u64> fails { Duplicate } {
+    let index: Vec<u64> = Vec.with_capacity(keys.len())
+    for i in 0..keys.len() { index.push(i) }
+    index.sort_by(|a: u64, b: u64| -> Ordering { std.text.cmp(keys[a], keys[b]) })
+    for i in 0..index.len() {
+        if i > 0 && keys[index[i]] == keys[index[i - 1]] {
+            fail Duplicate { side, key: keys[index[i]].clone() }
+        }
+    }
+    index
+}
+
+/// Returns one entry per distinct key in lexical order. Callers own equality
+/// of the values behind each key and the policy for missing or moved entries.
+pub fn align(keys: Keys) -> Vec<Alignment> fails { Duplicate } {
+    let left = order(keys.expected, .Expected)?
+    let right = order(keys.observed, .Observed)?
+    let result: Vec<Alignment> = Vec.new()
+    let i = 0u64
+    let j = 0u64
+    while i < left.len() && j < right.len() {
+        let a = left[i]
+        let b = right[j]
+        match std.text.cmp(keys.expected[a], keys.observed[b]) {
+            .Less => { result.push(.Missing(a)); i += 1 },
+            .Greater => { result.push(.Extra(b)); j += 1 },
+            .Equal => {
+                result.push(.Both { expected: a, observed: b })
+                i += 1
+                j += 1
+            },
+        }
+    }
+    for k in i..left.len() { result.push(.Missing(left[k])) }
+    for k in j..right.len() { result.push(.Extra(right[k])) }
+    result
+}
