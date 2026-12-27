@@ -77,6 +77,9 @@ mapping or recovery operation in this trial. Public change records put
 bounds on what we can say about time and manual work. Local operator time
 and production savings remain unmeasured.
 
+[Calling Rust from Scala](scala-rust.md) worked for a checked sum. Splitting
+the same input into independent batches hid an overflow.
+
 ## Supporting experiments
 
 These narrower checks do not establish the end-to-end experience.
