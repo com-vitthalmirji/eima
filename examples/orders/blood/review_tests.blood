@@ -1,0 +1,31 @@
+namespace orders
+
+test "the same move has different consequences for each reader" {
+    let source = "order_id,ship_to,bill_to\r\n101,Hamburg,Berlin\r\n"
+    let names = "order_id,bill_to,ship_to".split(",")
+    let strict = review(Contract { columns: names.clone(), reader: .Position }, source)?
+    let named = review(Contract { columns: names, reader: .Name }, source)?
+    assert !strict.compatible && named.compatible
+    assert strict.text.contains("MOVED bill_to expected=2 observed=3")
+    assert named.text.contains("MOVED ship_to expected=3 observed=2")
+}
+
+test "a rename cannot be inferred" {
+    let result = review(Contract { columns: "id,city".split(","), reader: .Name },
+        "id,town\n1,Berlin")?
+    assert !result.compatible
+    assert result.text.contains("MISSING city expected=2")
+    assert result.text.contains("EXTRA town observed=2")
+}
+
+test "a bad last record invalidates an otherwise matching file" {
+    let contract = Contract { columns: "id,city".split(","), reader: .Position }
+    let input = "id,city\n"
+    for _ in 0..150 { input.push("1,Berlin\n") }
+    input.push("2")
+    let refused = try {
+        let _ = review(contract, input)?
+        false
+    } catch { Invalid { reason } => reason == "line 152 expected 2 fields, found 1" }
+    assert refused
+}

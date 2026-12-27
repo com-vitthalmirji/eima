@@ -1,0 +1,107 @@
+namespace orders
+
+@derive(Copy)
+pub enum Reader { Position, Name }
+
+pub struct Contract {
+    columns: Vec<str>,
+    reader: Reader,
+}
+
+pub struct Review {
+    compatible: bool,
+    text: str,
+}
+
+pub struct Invalid { reason: str }
+
+priv fn valid_name(name: str) -> bool {
+    if name.len == 0 { return false }
+    let bytes: [u8] = name
+    for b in bytes {
+        if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' ||
+             b >= '0' && b <= '9' || b == '_') { return false }
+    }
+    true
+}
+
+/// Check the whole unquoted extract before reporting any compatibility.
+pub fn review(contract: Contract, input: str) -> Review fails { Invalid } {
+    let lines = std.text.lines(input)
+    if lines.len() < 2 { fail Invalid { reason: "expected a header and at least one order" } }
+    let header = lines[0].split(",")
+    if contract.columns.len() == 0 { fail Invalid { reason: "empty contract" } }
+    for name in contract.columns {
+        if !valid_name(name) { fail Invalid { reason: "invalid contract column" } }
+    }
+    for name in header {
+        if !valid_name(name) { fail Invalid { reason: "invalid header column" } }
+    }
+    let keys = eima.Keys { expected: contract.columns.clone(), observed: header }
+    let alignment = eima.align(keys) catch {
+        eima.Duplicate { side, key } => {
+            let source = if side is .Expected { "contract" } else { "header" }
+            fail Invalid { reason: "duplicate $source column $key" }
+        },
+    }
+    let width = keys.observed.len()
+    for i in 1..lines.len() {
+        let line = lines[i]
+        if line.len == 0 || line.contains("\"") || line.contains("\r") {
+            fail Invalid { reason: "line ${i + 1} expected an unquoted record" }
+        }
+        let count = line.split(",").len()
+        if count != width {
+            fail Invalid { reason: "line ${i + 1} expected $width fields, found $count" }
+        }
+    }
+    let compatible = true
+    let notes: Vec<str> = Vec.new()
+    for pair in alignment {
+        match pair {
+            .Both { expected, observed } => {
+                if expected != observed {
+                    if contract.reader is .Position { compatible = false }
+                    notes.push("MOVED ${keys.expected[expected]} expected=${expected + 1} observed=${observed + 1}")
+                }
+            },
+            .Missing(i) => {
+                compatible = false
+                notes.push("MISSING ${keys.expected[i]} expected=${i + 1}")
+            },
+            .Extra(i) => {
+                compatible = false
+                notes.push("EXTRA ${keys.observed[i]} observed=${i + 1}")
+            },
+        }
+    }
+    let state = if compatible { "COMPATIBLE" } else { "HOLD" }
+    let policy = if contract.reader is .Position { "position" } else { "name" }
+    let title = "$state reader=$policy rows=${lines.len() - 1} columns=$width\n"
+    let text = if notes.len() == 0 { title.clone() } else { "${title}${std.text.join(notes, "\n")}\n" }
+    Review { compatible, text }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            if std.sys.Env.arg(0) is .Some(mode) && std.sys.Env.arg(1) is .Some(names) &&
+               std.sys.Env.arg(2) is .Some(path) && std.sys.Env.arg(3) is .None {
+                let reader: Reader = match mode {
+                    "position" => .Position,
+                    "name" => .Name,
+                    _ => fail Invalid { reason: "expected position or name" },
+                }
+                let contract = Contract { columns: names.split(","), reader }
+                let result = review(contract, std.sys.Fs.read_text(path)?)?
+                std.sys.Stdio.write_out(result.text)?
+                if result.compatible { 0u8 } else { 2u8 }
+            } else {
+                fail Invalid { reason: "expected position|name columns file" }
+            }
+        } catch {
+            Invalid { reason } => { std.sys.Stdio.eprintln("INVALID $reason"); 3u8 },
+            _ => { std.sys.Stdio.eprintln("ERROR check file access and UTF-8"); 4u8 },
+        }
+    }
+}

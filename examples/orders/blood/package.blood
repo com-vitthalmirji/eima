@@ -1,0 +1,7 @@
+Package {
+    name: "orders"
+    src: "."
+    entry: "orders.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [Dep { name: "eima" }]
+}
