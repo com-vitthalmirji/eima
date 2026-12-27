@@ -56,6 +56,10 @@ Arrow checks show what consumers saw. The note also compares the relevant
 engines when it reopened the table. Keeping the original handle protected
 against a competing overwrite. An append exposed a limit on Delta.
 
+[Withdrawing approval](withdrawn-approval.md) left the destination unchanged.
+A saved permission still let the repair publish. A conditional PostgreSQL
+update blocked publication when withdrawal committed first.
+
 ## Second review of all eleven questions
 
 [Read the findings and source comparisons](review.md) or
@@ -64,11 +68,19 @@ stronger baseline for author effort. Tests also exposed a stale downstream
 copy, a duplicate missed by set comparison and reporting days of varying
 length.
 
-## What to investigate next
+## What remains before choosing a first implementation?
 
-Withdraw approval after a repair reads the report, leaving the destination
-unchanged. Check whether the older decision can still publish and what the
-engineer must supply to prevent it.
+Run one comparison on an existing workflow with its engineer and report
+owner. Use one field change and one failed publication. Compare the native
+workflow, a small extension to its existing contract and a separate shared
+declaration. Use the same input, accepted output and failure order.
+
+Count facts entered twice, edits, setup, checks, interventions, source reads
+and time until the owner can verify the result. Include the work required
+to maintain each path. Reject a path that silently publishes wrong or
+unapproved data. Prefer the smallest option that removes demonstrated work.
+If none does, keep the native workflow. Record remaining unknowns instead
+of extending the platform survey. Production support is a separate decision.
 
 ## Supporting experiments
 
@@ -81,8 +93,9 @@ bash research/harnesses/check.sh
 ```
 
 This checks the declaration and recovery decisions without a database. Add
-`--postgres` to run the same checks plus [delivery](delivery.md) and
-[consumer readback](consumer-readback.md) in a temporary PostgreSQL 18 cluster.
+`--postgres` to run the same checks plus [delivery](delivery.md),
+[consumer readback](consumer-readback.md) and [approval races](withdrawn-approval.md)
+in a temporary PostgreSQL 18 cluster. This mode also needs Python 3.
 Both paths use synthetic records. Neither needs
 an AI service, private notes, a running database or production credentials.
 The harnesses compile separately from sbt and write temporary files under
