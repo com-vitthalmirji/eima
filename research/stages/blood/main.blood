@@ -1,0 +1,61 @@
+namespace stage
+
+priv fn number(data: [u8]) -> i64 fails { std.Malformed, std.Overflow } {
+    let pos = 0u64
+    let value = std.bytes.parse_i64(data, 10, mut pos)?
+    if pos != data.len() { fail std.Malformed { at: 0 } }
+    value
+}
+
+priv fn scan_csv(data: [u8]) needs { std.sys.Stdio } fails { csv.Error, std.Malformed, std.Overflow, std.sys.IoError } {
+    let counts: [u64; 4] = [0, 0, 0, 0]
+    let totals: [i64; 4] = [0, 0, 0, 0]
+    let reader = csv.Cursor.new(0, 1)
+    let row = csv.OwnedRecord.new()
+    while reader.next_record(data, csv.Options.rfc4180(), mut row)? is .Some(_) {
+        if row.len() != 4 { fail std.Malformed { at: 0 } }
+        if number(row.field(3))? == 1 {
+            let g = number(row.field(1))?.to_u64()
+            if g >= 4 { fail std.Malformed { at: 0 } }
+            counts[g] += 1
+            totals[g] = totals[g].checked_add(number(row.field(2))?)?
+        }
+    }
+    for g in 0..4 {
+        std.sys.Stdio.write_out("$g,${counts[g]},${totals[g]}\n")?
+    }
+}
+
+priv fn scan_parquet(data: [u8]) needs { std.sys.Stdio } fails { parquet.Error, std.Malformed, std.sys.IoError } {
+    let meta = parquet.read_metadata_slice(data)?
+    let group = parquet.find_column(meta, "payout")?
+    let flag = parquet.find_column(meta, "eligible")?
+    let cols: Vec<u64> = Vec.new()
+    cols.push(parquet.find_column(meta, "cents")?)
+    for g in 0..4 {
+        let preds: Vec<parquet.Predicate> = Vec.new()
+        preds.push(parquet.Predicate { col_index: flag, op: .Eq, value: .Int { v: 1 } })
+        preds.push(parquet.Predicate { col_index: group, op: .Eq, value: .Int { v: g.to_i64() } })
+        let out = parquet.filter_sum_slice(data, meta, preds, cols)?
+        if !out.has_val[0] { fail std.Malformed { at: 0 } }
+        let text = std.bytes.Bytes.new()
+        out.sums[0].push_decimal(mut text)
+        let total = text.to_str()?
+        std.sys.Stdio.write_out("$g,${out.count},$total\n")?
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            if std.sys.Env.arg(0) is .Some(format) {
+                if format != "csv" && format != "parquet" { return 2 }
+                let data = std.sys.Fs.read("events.$format")?
+                if format == "csv" { scan_csv(data.view_of())? }
+                else { scan_parquet(data.view_of())? }
+                return 0
+            }
+            2
+        } catch { _ => return 1 }
+    }
+}

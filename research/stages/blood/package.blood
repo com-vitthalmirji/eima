@@ -1,0 +1,7 @@
+Package {
+    name: "stage"
+    src: "."
+    entry: "stage.main"
+    caps: [.Fs, .Stdio, .Env]
+    deps: [Dep { name: "csv" }, Dep { name: "parquet" }]
+}
