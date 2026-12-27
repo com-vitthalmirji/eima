@@ -80,6 +80,9 @@ and production savings remain unmeasured.
 [Calling Rust from Scala](scala-rust.md) worked for a checked sum. Splitting
 the same input into independent batches hid an overflow.
 
+[A payout report in Blood](blood-payout.md) checks whether the expected
+entries are present even when the deposit total matches.
+
 ## Supporting experiments
 
 These narrower checks do not establish the end-to-end experience.
