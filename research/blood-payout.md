@@ -110,3 +110,60 @@ semantics belong to the owner. A disagreement across valid byte cuts or
 engines would justify investigating the implementation. The language
 [remains pre-alpha](https://blood-lang.org/). This experiment selects
 neither a production runtime nor a public product contract.
+
+## File publication and restart, 27 December 2026
+
+The same command now also builds a [Blood worker](blood-payout/report.blood)
+and runs a [Python 3 reader and failure harness](blood-payout/walk.py).
+The first six tests above exercise the parser and fixture classifications.
+The new process checks use separate files for actual entries, approved
+entries and the deposit. Each private directory represents one immutable
+account, day and payout request. The deposit is decimal text without a
+line ending. The report lists A, B and net in cents in that order.
+
+The worker reads both CSV files completely, validates the deposit and
+approval, then stages a candidate. Blood's
+[copy options](https://github.com/anomalyco/blood/blob/v0.0.25/std/sys/fs.blood#L358-L361)
+default to replacement. We explicitly select FailIfExists and test the
+[race at publication](https://github.com/anomalyco/blood/blob/v0.0.25/std/sys/fs_tests.blood#L7744-L7756).
+A single worker owns the staging path. A separate Python process controls
+the worker through pipes, reads the final bytes against an independent
+literal and simulates acknowledgement only after a match.
+
+| Injection | Observed reader state and recovery |
+| --- | --- |
+| Kill after staging | No final file. One restart published once. |
+| Kill after publication before worker confirmation | Correct file visible. One restart skipped staging and publication. Inode and modification time stayed unchanged. |
+| Hide the file after successful worker exit | Reader failed. Withheld acknowledgement. Restored visibility and verified without a new publication. |
+| Another writer creates the final file during the pause | Copy failed. Restart detected the conflict. Other bytes survived. |
+| Same net with changed entries, missing approval, late duplicate, malformed final row, gap or missing item | No new report. A newly approved correction under an occupied key also left the existing report intact. |
+
+Each kill required one scripted restart, zero manual file edits and one
+successful publication across both attempts. The visibility test required
+one simulated restoration. Human response time and intervention rates in
+production remain unknown. Generic I/O failures still need better diagnostics.
+
+On macOS arm64 with Python 3.15.3 and Blood 0.0.25, a 21-directory run
+measured median wall times of 3.825 ms for first publication and 3.036 ms
+for repeat verification. Launch through staging took 3.062 ms, staging
+through publication 0.419 ms and publication through exit 0.351 ms.
+The independent read took 0.040 ms. Medians were taken separately.
+These include scheduling and pipe coordination. Launch, parsing and staging
+are combined. This tiny fixture cannot identify a compute bottleneck.
+
+### Evidence and limits
+
+Checked with gh on the same date. [Issue 5639](https://github.com/anomalyco/blood/issues/5639)
+discusses directory-relative staging. [Merged change 8561](https://github.com/anomalyco/blood/pull/8561)
+shares helpers in the compiler host. Neither establishes that an arbitrary
+application has a safe shared staging directory. Use a private test directory.
+The [Python forum discussion](https://discuss.python.org/t/adding-atomicwrite-in-stdlib/11899?page=2)
+and examples from [r/Python](https://www.reddit.com/r/Python/comments/1sbfk0p/)
+and [r/rust](https://www.reddit.com/r/rust/comments/13kjz1w/) motivated testing
+a competing writer separately from partial output. The [filesystem analysis](https://danluu.com/deconstruct-files/)
+also distinguishes visibility from persistence after power loss.
+
+Only process death at two controlled boundaries was tested. No power loss,
+mid-copy kill, hostile filesystem, mutable approval, broker or live bank
+was involved. A worker holds all inputs in memory. Treat the local test as
+evidence for the fixture only. It does not change the PostgreSQL decision.

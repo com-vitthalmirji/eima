@@ -4,54 +4,17 @@ namespace report
 // payout po in EUR with A = 1200, B = -200 and net = 1000 cents.
 enum ResultKind { Match, Changed, Gap, Incomplete, Duplicate, Invalid }
 
-priv fn cents(raw: [u8]) -> Option<i64> {
-    if raw.len() == 0 { return .None }
-    let negative = raw[0] == '-'
-    let start = if negative { 1u64 } else { 0u64 }
-    if raw.len() < start + 4 || raw.len() > start + 10 { return .None }
-    let value = 0i64
-    for i in start..raw.len() {
-        if i == raw.len() - 3 {
-            if raw[i] != '.' { return .None }
-            continue
-        }
-        if raw[i] < '0' || raw[i] > '9' { return .None }
-        value = value * 10 + (raw[i] - '0').to_i64()
-    }
-    .Some(if negative { -value } else { value })
-}
-
 priv fn check(data: [u8], cut: u64) -> ResultKind fails { csv.Error } {
-    let reader = csv.StreamReader.new(csv.Options.rfc4180())
-    let row = csv.OwnedRecord.new()
-    let a: Option<i64> = .None
-    let b: Option<i64> = .None
-    reader.feed(data[0..cut])
-    for phase in 0..2 {
-        if phase == 1 {
-            reader.feed(data[cut..data.len()])
-            reader.finish()
-        }
-        while reader.next_record(mut row)? is .Row(_) {
-            if row.len() != 5 || !std.bytes.eq(row.field(0), b"po") ||
-                !std.bytes.eq(row.field(2), b"EUR") { return .Invalid }
-            let amount = cents(row.field(3))
-            if amount is .None { return .Invalid }
-            if std.bytes.eq(row.field(1), b"A") {
-                if a is .Some(_) { return .Duplicate }
-                a = amount
-            } else if std.bytes.eq(row.field(1), b"B") {
-                if b is .Some(_) { return .Duplicate }
-                b = amount
-            } else { return .Invalid }
-        }
+    match entries(data, cut)? {
+        .Pair(x, y) => {
+            if x + y != 1000 { return .Gap }
+            if x != 1200 || y != -200 { return .Changed }
+            .Match
+        },
+        .Incomplete => .Incomplete,
+        .Duplicate => .Duplicate,
+        .Invalid => .Invalid,
     }
-    if a is .Some(x) && b is .Some(y) {
-        if x + y != 1000 { return .Gap }
-        if x != 1200 || y != -200 { return .Changed }
-        return .Match
-    }
-    .Incomplete
 }
 
 test "all byte splits preserve the match including escaped quotes and CRLF" {
