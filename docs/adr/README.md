@@ -8,6 +8,7 @@ data integrity, recovery or the cost of changing an integration.
 
 - [0001. Keep business rules and event identity explicit](0001-keep-business-rules-and-event-identity-explicit.md)
 - [0002. Start with one Scala report and a checked publication](0002-start-with-one-scala-report.md)
+- [0003. Separate public APIs from execution](0003-separate-public-apis-from-execution.md)
 
 ## Using research
 

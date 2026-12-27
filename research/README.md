@@ -83,6 +83,9 @@ the same input into independent batches hid an overflow.
 [A payout report in Blood](blood-payout.md) checks whether the expected
 entries are present even when the deposit total matches.
 
+[Public API experiment](report-apis.md) compares one checked operation
+from Java, Scala, Rust and Blood and measures both native JVM paths.
+
 ## Supporting experiments
 
 These narrower checks do not establish the end-to-end experience.
