@@ -54,3 +54,32 @@ snapshots. It cannot verify their provenance or approval authority.
 
 No verdict moves money, replaces an approved report or acknowledges a delivery.
 This is an experimental data product. Keep real financial records out of Git.
+
+## Inspect the same review from Scala
+
+[DailyPayout.scala](DailyPayout.scala) names the payout, currency and three
+inputs. [Payout.scala](Payout.scala) explains the request offline and passes
+the same arguments to either worker. Each worker reads the files directly.
+The request selects a known operation. It cannot compile an arbitrary
+Scala function to native code.
+
+From the repository root with Scala CLI, JDK 21, Blood and Rust on Unix:
+
+```sh
+cd examples/payout
+scala-cli run Payout.scala DailyPayout.scala --scala 3.10.1 --server=false
+work=$(mktemp -d)
+(cd blood && blood build payout.main --release -o "$work/payout")
+rustc --edition 2024 -O reference.rs -o "$work/reference"
+scala-cli run Payout.scala DailyPayout.scala --scala 3.10.1 --server=false -- "$work/payout"
+scala-cli run Payout.scala DailyPayout.scala --scala 3.10.1 --server=false -- "$work/reference"
+```
+
+The last two commands return HOLD on the sample. Use only a trusted worker.
+The Scala caller checks the status and report prefix. It does not recompute
+the answer. The [Rust reference](reference.rs) uses a sorted map while
+Blood sorts and walks both lists.
+
+Run `sh test.sh` from this directory with Python 3 to check the two workers,
+the Scala caller, bad inputs and independent expected reports. The test
+uses a temporary copy and leaves the sample files intact.
