@@ -213,3 +213,5 @@ difference=$(sql "
          (SELECT count(*) FROM extra_rows)")
 expect "$difference" '0|0|1'
 echo 'Two-way EXCEPT missed a duplicate. EXCEPT ALL found one extra row.'
+
+BEFORE="$corrected" AFTER="$latest" python3 -B research/harnesses/approval.py
