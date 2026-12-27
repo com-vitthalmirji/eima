@@ -15,6 +15,12 @@ runs. [Independent partial sums](../../research/scala-rust.md) can also
 lose an overflow. The caller's language alone cannot choose the best
 implementation.
 
+The [payout stage experiment](../../research/stages.md) found a different
+result when workers read files directly. The Comet Parquet join retained
+native execution through aggregation. An assertion broke up that plan.
+The CSV transaction scan stayed in Spark. Whole-stage measurements and
+the actual plan are needed to judge a proposed switch.
+
 One option is to publish three independent engines and let applications
 select and coordinate them. Each team could tune its own stack but would
 need to maintain matching failure rules and handle recovery during a
@@ -32,9 +38,12 @@ language's usual types and errors. Keep native pointers, library loading
 and batch conversion private. The [first Scala report](0002-start-with-one-scala-report.md)
 remains the initial delivery scope.
 
-For each measured bottleneck, give Rust or Blood responsibility for the
-affected operation when it improves the target workload within its resource
-limits and passes the same checks. Apply this to JVM calls as well.
+For a measured bottleneck, evaluate the contiguous stage that owns the
+input and can return a compact result. Give Rust or Blood responsibility
+when the stage improves the workload within resource limits and passes
+the same checks. Apply this to JVM calls as well. Keep one operation
+local if moving its data costs more than the work saved. Preserve the
+required validation point even if it breaks a native plan.
 Profile the whole path, including any copies, startup, memory and I/O.
 Pick the eligible implementation before execution and expose the selection
 and reason for inspection. Keep the existing path if neither qualifies.
