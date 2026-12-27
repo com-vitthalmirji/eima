@@ -52,6 +52,10 @@ unchanged while product counts moved. Local Delta, Iceberg, Parquet and
 Arrow checks show what consumers saw. The note also compares the relevant
 [platform guarantees](correction-release.md#platform-checks-for-this-correction).
 
+[A stale repair](stale-repair.md) replaced a newer correction on both
+engines when it reopened the table. Keeping the original handle protected
+against a competing overwrite. An append exposed a limit on Delta.
+
 ## Second review of all eleven questions
 
 [Read the findings and source comparisons](review.md) or
@@ -62,9 +66,9 @@ length.
 
 ## What to investigate next
 
-Pause a repair after verifying the old report. Let a second writer publish
-a newer correction, then resume the repair. Check whether the older writer
-can overwrite the newer result and measure the work needed to recover.
+Withdraw approval after a repair reads the report, leaving the destination
+unchanged. Check whether the older decision can still publish and what the
+engineer must supply to prevent it.
 
 ## Supporting experiments
 
