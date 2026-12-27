@@ -1,0 +1,153 @@
+namespace payout
+
+priv const HEADER: str = "automatic_payout_id,balance_transaction_id,currency,net"
+
+priv struct Entry {
+    id: str,
+    cents: i64,
+    line: u64,
+}
+
+priv struct Batch {
+    rows: Vec<Entry>,
+    net: i64,
+}
+
+pub struct Review {
+    matched: bool,
+    text: str,
+}
+
+pub struct Invalid { reason: str }
+
+priv fn valid_id(id: str) -> bool {
+    if id.len == 0 || id.len > 128 { return false }
+    let bytes: [u8] = id
+    for b in bytes {
+        if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' ||
+             b >= '0' && b <= '9' || b == '_' || b == '-') { return false }
+    }
+    true
+}
+
+priv fn cents(raw: [u8]) -> Option<i64> {
+    if raw.len() == 0 { return .None }
+    let negative = raw[0] == '-'
+    let start = if negative { 1u64 } else { 0u64 }
+    if raw.len() < start + 4 || raw.len() > start + 10 { return .None }
+    let value = 0i64
+    for i in start..raw.len() {
+        if i == raw.len() - 3 {
+            if raw[i] != '.' { return .None }
+            continue
+        }
+        if raw[i] < '0' || raw[i] > '9' { return .None }
+        value = value * 10 + (raw[i] - '0').to_i64()
+    }
+    .Some(if negative { -value } else { value })
+}
+
+priv fn batch(text: str, payout: str, label: str) -> Batch fails { Invalid } {
+    let lines = std.text.lines(text)
+    if lines.len() < 2 || lines[0] != HEADER { fail Invalid { reason: "$label expected header and entries" } }
+    let rows: Vec<Entry> = Vec.new()
+    let net = 0i64
+    for i in 1..lines.len() {
+        let n = i + 1
+        let fields = lines[i].split(",")
+        if fields.len() != 4 || fields[0] != payout || !valid_id(fields[1]) || fields[2] != "EUR" {
+            fail Invalid { reason: "$label line $n invalid shape, payout, transaction or currency" }
+        }
+        if cents(fields[3]) is .Some(value) {
+            net = net.checked_add(value) catch { _ => fail Invalid { reason: "$label overflow" } }
+            rows.push(Entry { id: fields[1].clone(), cents: value, line: n })
+        } else { fail Invalid { reason: "$label line $n invalid net" } }
+    }
+    rows.sort_by(|a: Entry, b: Entry| -> Ordering { std.text.cmp(a.id, b.id) })
+    for i in 1..rows.len() {
+        if rows[i - 1].id == rows[i].id {
+            fail Invalid { reason: "$label duplicate ${rows[i].id}" }
+        }
+    }
+    Batch { rows, net }
+}
+
+pub struct Request {
+    payout: str,
+    items: str,
+    approved: str,
+    deposit: str,
+}
+
+pub fn review(request: Request) -> Review fails { Invalid } {
+    let payout = request.payout
+    if !valid_id(payout) { fail Invalid { reason: "invalid payout ID" } }
+    let lines = std.text.lines(request.deposit)
+    if lines.len() != 2 || lines[0] != "payout_id,currency,net" {
+        fail Invalid { reason: "expected one deposit" }
+    }
+    let fields = lines[1].split(",")
+    if fields.len() != 3 || fields[0] != payout || fields[1] != "EUR" {
+        fail Invalid { reason: "deposit payout or currency mismatch" }
+    }
+    let bank = cents(fields[2]) ?? (fail Invalid { reason: "invalid deposit net" })
+    let actual = batch(request.items, payout, "items")?
+    let expected = batch(request.approved, payout, "approved")?
+    let changes: Vec<str> = Vec.new()
+    let a = 0u64
+    let e = 0u64
+    while a < actual.rows.len() || e < expected.rows.len() {
+        if e == expected.rows.len() || (a < actual.rows.len() && std.text.cmp(actual.rows[a].id, expected.rows[e].id) is .Less) {
+            let row = actual.rows[a]
+            changes.push("EXTRA ${row.id} items:${row.line}=${row.cents}")
+            a += 1
+        } else if a == actual.rows.len() || actual.rows[a].id != expected.rows[e].id {
+            let row = expected.rows[e]
+            changes.push("MISSING ${row.id} approved:${row.line}=${row.cents}")
+            e += 1
+        } else {
+            let got = actual.rows[a]
+            let want = expected.rows[e]
+            if got.cents != want.cents {
+                changes.push("CHANGED ${got.id} approved:${want.line}=${want.cents} items:${got.line}=${got.cents}")
+            }
+            a += 1
+            e += 1
+        }
+    }
+    if bank != actual.net { changes.push("GAP deposit=$bank items=${actual.net}") }
+    let matched = changes.len() == 0
+    let state = if matched { "MATCH" } else { "HOLD" }
+    let title = "$state $payout EUR cents | deposit=$bank items=${actual.net} approved=${expected.net} rows=$a\n"
+    let text = if matched { title.clone() } else { "${title}${std.text.join(changes, "\n")}\n" }
+    Review { matched, text }
+}
+
+priv fn arg(i: u64) -> str needs { std.sys.Env } fails { Invalid } {
+    std.sys.Env.arg(i) ?? (fail Invalid { reason: "expected review-v1 ID EUR items.csv approved.csv deposit.csv" })
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            if arg(0)? != "review-v1" || arg(2)? != "EUR" || std.sys.Env.arg(6) is .Some(_) {
+                fail Invalid { reason: "unsupported request" }
+            }
+            let id = arg(1)?
+            let a = std.sys.Fs.stat(arg(3)?)?
+            let b = std.sys.Fs.stat(arg(4)?)?
+            if a.dev == b.dev && a.inode == b.inode && a.inode_hi == b.inode_hi {
+                fail Invalid { reason: "items and approval refer to the same file" }
+            }
+            let items = std.sys.Fs.read_text(arg(3)?)?
+            let approved = std.sys.Fs.read_text(arg(4)?)?
+            let deposit = std.sys.Fs.read_text(arg(5)?)?
+            let report = review(Request { payout: id, items, approved, deposit })?
+            std.sys.Stdio.write_out(report.text)?
+            if report.matched { 0u8 } else { 2u8 }
+        } catch {
+            Invalid { reason } => { std.sys.Stdio.eprintln("INVALID $reason"); 3u8 },
+            _ => { std.sys.Stdio.eprintln("ERROR check file access and UTF-8"); 4u8 },
+        }
+    }
+}

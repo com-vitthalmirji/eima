@@ -1,0 +1,56 @@
+# Which entries changed behind a matching payout?
+
+A local, read-only review for one EUR payout. Try the included synthetic
+files with [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25).
+The standalone program uses only the Blood standard library.
+
+From the repository root:
+
+```sh
+cd examples/payout/blood
+blood run payout.main -- review-v1 po_17 EUR ../sample/items.csv ../sample/approved.csv ../sample/deposit.csv
+```
+
+The example intentionally exits with code 2. The deposit matches and two
+transactions changed. Amounts below are signed cents. The numbers after
+the file names are line numbers, counting the header as line 1.
+
+```text
+HOLD po_17 EUR cents | deposit=1000 items=1000 approved=1000 rows=2
+CHANGED txn_A approved:2=1200 items:3=1300
+CHANGED txn_B approved:3=-200 items:2=-300
+```
+
+To see a match, run this from the same directory. The rows are reordered.
+
+```sh
+blood run payout.main -- review-v1 po_17 EUR ../sample/matched.csv ../sample/approved.csv ../sample/deposit.csv
+```
+
+## Bring a small example
+
+Supply three independent, stable UTF-8 files for the same account and
+payout. Follow the exact header order in the samples. This is a narrow
+unquoted CSV projection. Extract the fields first. A full provider export,
+quotes, embedded commas, blank rows and currency conversion are unsupported.
+
+1. [Items](sample/items.csv) lists every transaction in the payout.
+2. [Approved](sample/approved.csv) lists the independently expected entries.
+3. [Deposit](sample/deposit.csv) contains one expected bank amount.
+
+Replace the payout ID and paths in the command. IDs allow 1 to 128 ASCII
+letters, digits, underscores or hyphens. Each list must be nonempty and
+transaction IDs unique within it. Use EUR with an optional minus sign,
+one to seven whole digits and exactly two fractional digits. Zero is valid.
+The program reads all files into memory. Treat the inputs as trusted local
+snapshots. It cannot verify their provenance or approval authority.
+
+| Exit | Meaning | Next action |
+| --- | --- | --- |
+| 0 | MATCH | All transaction IDs, amounts and the deposit agree. |
+| 2 | HOLD | Check CHANGED, EXTRA, MISSING or GAP against the source records. |
+| 3 | INVALID | Correct the request, duplicate ID or malformed evidence. |
+| 4 | ERROR | Check file access and UTF-8. Treat any incomplete output as unusable. |
+
+No verdict moves money, replaces an approved report or acknowledges a delivery.
+This is an experimental data product. Keep real financial records out of Git.

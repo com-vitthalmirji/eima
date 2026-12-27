@@ -1,0 +1,27 @@
+namespace payout
+
+priv const DEPOSIT: str = "payout_id,currency,net\npo,EUR,10.00\n"
+
+test "opposite changes must hold a matching deposit" {
+    let a = "$HEADER\npo,A,EUR,13.00\npo,B,EUR,-3.00"
+    let b = "$HEADER\npo,A,EUR,12.00\npo,B,EUR,-2.00"
+    let report = review(Request { payout: "po", items: a, approved: b, deposit: DEPOSIT })?
+    assert !report.matched
+    assert report.text.contains("CHANGED A approved:2=1200 items:2=1300")
+    assert report.text.contains("CHANGED B approved:3=-200 items:3=-300")
+}
+
+test "reordering entries does not change membership" {
+    let a = "$HEADER\npo,A,EUR,12.00\npo,B,EUR,-2.00"
+    let b = "$HEADER\npo,B,EUR,-2.00\npo,A,EUR,12.00"
+    assert review(Request { payout: "po", items: a, approved: b, deposit: DEPOSIT })?.matched
+}
+
+test "a repeated ID with different amounts is invalid" {
+    let a = "$HEADER\npo,A,EUR,12.00\npo,A,EUR,-2.00"
+    let rejected = try {
+        let _ = review(Request { payout: "po", items: a.clone(), approved: a, deposit: DEPOSIT })?
+        false
+    } catch { Invalid { reason } => reason.contains("duplicate A") }
+    assert rejected
+}

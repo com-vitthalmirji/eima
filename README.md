@@ -1,2 +1,2 @@
 # eima
-Describe your data product once in Scala. Let eima handle the routine work.
+Describe your data product once in Scala. [Try a payout review in Blood](examples/payout/README.md).

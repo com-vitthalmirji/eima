@@ -1,0 +1,6 @@
+Package {
+    name: "payout"
+    src: "."
+    entry: "payout.main"
+    caps: [.Env, .Fs, .Stdio]
+}

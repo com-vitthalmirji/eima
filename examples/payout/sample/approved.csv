@@ -1,0 +1,3 @@
+automatic_payout_id,balance_transaction_id,currency,net
+po_17,txn_A,EUR,12.00
+po_17,txn_B,EUR,-2.00
