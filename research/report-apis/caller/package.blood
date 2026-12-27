@@ -1,0 +1,6 @@
+Package {
+    name: "caller"
+    src: "."
+    caps: []
+    deps: [Dep { name: "ledger", allow_ffi: true }]
+}

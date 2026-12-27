@@ -1,0 +1,13 @@
+namespace caller
+
+test "public sum handles signed entries and rejects intermediate overflow" {
+    let values: [i64; 2] = [1200, -200]
+    assert ledger.sum(values)? == 1000
+    let bad: [i64; 3] = [9223372036854775807, 1, -1]
+    let rejected = try {
+        let _ = ledger.sum(bad)?
+        false
+    } catch { std.Overflow {} => true }
+    assert rejected
+    assert ledger.sum(values)? == 1000
+}

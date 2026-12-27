@@ -1,4 +1,4 @@
-fn sum(values: &[i64]) -> Option<i64> {
+pub fn sum(values: &[i64]) -> Option<i64> {
     values.iter().copied().try_fold(0_i64, i64::checked_add)
 }
 

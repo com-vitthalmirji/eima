@@ -1,0 +1,15 @@
+namespace ledger
+
+pub fn sum(values: [i64]) -> i64 fails { std.Overflow } {
+    let total = 0i64
+    for value in values { total = total.checked_add(value)? }
+    total
+}
+
+@export("blood_sum")
+pub fn batch(values: [i64], mut output: [i64]) -> i32 {
+    if output.len() != 1 { return 2 }
+    let result = sum(values) catch { _ => return 1 }
+    output[0] = result
+    0
+}
